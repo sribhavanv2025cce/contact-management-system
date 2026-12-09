@@ -1,195 +1,219 @@
 
 import { useEffect, useState } from "react";
-import axios from "axios";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useNavigate
+} from "react-router-dom";
+
+import Navbar from "./components/Navbar.jsx";
+
+import Dashboard from "./pages/Dashboard.jsx";
+import AllContacts from "./pages/AllContacts.jsx";
+import Favourites from "./pages/Favourites.jsx";
+import Birthdays from "./pages/Birthdays.jsx";
+import Categories from "./pages/Categories.jsx";
+import Settings from "./pages/Settings.jsx";
+import ContactDetails from "./pages/ContactDetails.jsx";
+
+import {
+  getContacts,
+  addContact,
+  updateContact,
+  deleteContact
+} from "./services/contactService.js";
+
 import "./App.css";
 
-function App() {
-
+function AppContent() {
   const [contacts, setContacts] = useState([]);
+  const [darkMode, setDarkMode] = useState(
+    localStorage.getItem("darkMode") === "true"
+  );
+  const [loading, setLoading] = useState(true);
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const navigate = useNavigate();
 
-  const [editId, setEditId] = useState(null);
-
-  // GET: Display all contacts
-  const getContacts = async () => {
+  const loadContacts = async () => {
     try {
-      const res = await axios.get("/api/contacts");
-      setContacts(res.data);
+      const data = await getContacts();
+      setContacts(data);
     } catch (error) {
-      console.log(error);
-      alert("Error loading contacts");
+      console.log("Loading contacts error:", error);
+      alert("Unable to load contacts. Check your backend.");
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    getContacts();
+    loadContacts();
   }, []);
 
-  // POST and PUT: Add or update contact
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  useEffect(() => {
+    localStorage.setItem("darkMode", String(darkMode));
+  }, [darkMode]);
 
-    if (name === "" || phone === "") {
-      alert("Please enter name and phone");
+  const handleAdd = async (data) => {
+    await addContact(data);
+    await loadContacts();
+  };
+
+  const handleUpdate = async (id, data) => {
+    await updateContact(id, data);
+    await loadContacts();
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this contact?")) {
       return;
     }
 
-    const contact = {
-      name: name,
-      email: email,
-      phone: phone
-    };
-
     try {
-      if (editId === null) {
-        await axios.post("/api/contacts", contact);
-        alert("Contact Added Successfully");
-      } else {
-        await axios.put("/api/contacts/" + editId, contact);
-        alert("Contact Updated Successfully");
-      }
-
-      clearForm();
-      getContacts();
-
+      await deleteContact(id);
+      await loadContacts();
+      navigate("/contacts");
     } catch (error) {
       console.log(error);
-      alert("Something went wrong");
+      alert("Unable to delete contact");
     }
   };
 
-  // EDIT: Get contact details
+  const handleFavourite = async (contact) => {
+    try {
+      await updateContact(contact._id, {
+        favourite: !contact.favourite
+      });
+      await loadContacts();
+    } catch (error) {
+      console.log(error);
+      alert("Unable to update favourite");
+    }
+  };
+
   const handleEdit = (contact) => {
-    setName(contact.name);
-    setEmail(contact.email || "");
-    setPhone(contact.phone);
-    setEditId(contact._id);
-  };
-
-  // DELETE: Remove contact
-  const handleDelete = async (id) => {
-
-    const confirmDelete = window.confirm("Are you sure?");
-
-    if (confirmDelete) {
-      try {
-        await axios.delete("/api/contacts/" + id);
-        alert("Contact Deleted");
-        getContacts();
-      } catch (error) {
-        console.log(error);
-        alert("Delete failed");
-      }
-    }
-  };
-
-  // Clear form
-  const clearForm = () => {
-    setName("");
-    setEmail("");
-    setPhone("");
-    setEditId(null);
+    navigate("/contacts", {
+      state: { editContact: contact }
+    });
   };
 
   return (
-    <div className="container">
+    <div className={darkMode ? "app dark" : "app"}>
 
-      <h1>Contact Management System</h1>
-      <p className="subtitle">Manage Your Contacts Easily</p>
+      {/* Navigation bar always visible */}
+      <Navbar />
 
-      {/* Contact Form */}
-      <div className="form-box">
+      <main className="main-content">
 
-        <h2>{editId === null ? "Add Contact" : "Edit Contact"}</h2>
-
-        <form onSubmit={handleSubmit}>
-
-          <label>Name</label>
-          <input
-            type="text"
-            placeholder="Enter Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-
-          <label>Email</label>
-          <input
-            type="email"
-            placeholder="Enter Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-
-          <label>Phone</label>
-          <input
-            type="text"
-            placeholder="Enter Phone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-
-          <button type="submit">
-            {editId === null ? "Add Contact" : "Update Contact"}
-          </button>
-
-          {editId !== null && (
-            <button
-              type="button"
-              className="cancel"
-              onClick={clearForm}
-            >
-              Cancel
-            </button>
-          )}
-
-        </form>
-      </div>
-
-      {/* Contact List */}
-      <div className="list-box">
-
-        <h2>Contact List ({contacts.length})</h2>
-
-        {contacts.length === 0 ? (
-          <p>No Contacts Available</p>
+        {loading ? (
+          <div className="loading">Loading contacts...</div>
         ) : (
+          <Routes>
+            <Route
+              path="/"
+              element={<Dashboard contacts={contacts} />}
+            />
 
-          contacts.map((contact) => (
+            <Route
+              path="/contacts"
+              element={
+                <AllContacts
+                  contacts={contacts}
+                  onAdd={handleAdd}
+                  onUpdate={handleUpdate}
+                  onDelete={handleDelete}
+                  onFavourite={handleFavourite}
+                />
+              }
+            />
 
-            <div className="contact-item" key={contact._id}>
+            <Route
+              path="/favourites"
+              element={
+                <Favourites
+                  contacts={contacts}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  onFavourite={handleFavourite}
+                />
+              }
+            />
 
-              <div>
-                <h3>{contact.name}</h3>
-                <p>Email: {contact.email || "Not provided"}</p>
-                <p>Phone: {contact.phone}</p>
-              </div>
+            <Route
+              path="/birthdays"
+              element={<Birthdays contacts={contacts} />}
+            />
 
-              <div className="actions">
+            <Route
+              path="/categories"
+              element={
+                <Categories
+                  contacts={contacts}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  onFavourite={handleFavourite}
+                />
+              }
+            />
 
-                <button onClick={() => handleEdit(contact)}>
-                  Edit
-                </button>
+            <Route
+              path="/settings"
+              element={
+                <Settings
+                  darkMode={darkMode}
+                  setDarkMode={setDarkMode}
+                  contacts={contacts}
+                  onImport={async (items) => {
+                    for (const item of items) {
+                      await addContact(item);
+                    }
+                    await loadContacts();
+                  }}
+                />
+              }
+            />
 
-                <button
-                  className="delete"
-                  onClick={() => handleDelete(contact._id)}
-                >
-                  Delete
-                </button>
+            <Route
+              path="/contacts/:id"
+              element={
+                <ContactDetails
+                  contacts={contacts}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  onFavourite={handleFavourite}
+                />
+              }
+            />
 
-              </div>
-
-            </div>
-
-          ))
+            <Route
+              path="*"
+              element={
+                <div className="panel">
+                  <h2>404 - Page Not Found</h2>
+                  <button onClick={() => navigate("/")}>
+                    Go to Dashboard
+                  </button>
+                </div>
+              }
+            />
+          </Routes>
         )}
 
-      </div>
+      </main>
 
+      <footer className="app-footer">
+        Contact Management System | React + Node.js + MongoDB
+      </footer>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppContent />
+    </BrowserRouter>
   );
 }
 

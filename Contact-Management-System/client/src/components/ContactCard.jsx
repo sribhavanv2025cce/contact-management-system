@@ -1,50 +1,71 @@
-import { useState } from "react";
-import { Mail, Phone, Star, Pencil, Trash2, MoreHorizontal } from "lucide-react";
 
-const colors = ["#e8eaff", "#e2f5ee", "#fff0df", "#fce8ef", "#e4f2fa"];
+import { Link } from "react-router-dom";
 
-function ContactCard({ contact, index, onEdit, onDelete, onFavourite }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const initials = contact.name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
+function ContactCard({ contact, onEdit, onDelete, onFavourite }) {
+  const initial = contact.name
+    ? contact.name.charAt(0).toUpperCase()
+    : "?";
 
   return (
-    <article className="contact-card">
-      <div className="card-top">
-        <div className="contact-avatar" style={{ background: colors[index % colors.length] }}>
-          {initials || "?"}
-        </div>
-        <div className="card-actions">
-          <button className={`star-button ${contact.favourite ? "is-favourite" : ""}`}
-            onClick={() => onFavourite(contact)} title="Toggle favourite">
-            <Star size={18} fill={contact.favourite ? "currentColor" : "none"} />
-          </button>
-          <div className="menu-wrap">
-            <button className="icon-button small" onClick={() => setMenuOpen(!menuOpen)} aria-label="More options">
-              <MoreHorizontal size={19} />
-            </button>
-            {menuOpen && (
-              <div className="action-menu">
-                <button onClick={() => { setMenuOpen(false); onEdit(contact); }}><Pencil size={14} /> Edit</button>
-                <button className="delete-option" onClick={() => { setMenuOpen(false); onDelete(contact); }}><Trash2 size={14} /> Delete</button>
-              </div>
-            )}
-          </div>
-        </div>
+    <div className="modern-contact-card">
+      <div className="contact-card-top">
+        <div className="contact-avatar">{initial}</div>
+
+        <button
+          className="favourite-button"
+          onClick={() => onFavourite(contact)}
+          title="Toggle Favourite"
+          type="button"
+        >
+          {contact.favourite ? "★" : "☆"}
+        </button>
       </div>
 
-      <h3>{contact.name}</h3>
-      <span className={`category-tag ${contact.category.toLowerCase()}`}>{contact.category}</span>
-      <div className="contact-info">
-        <p><Mail size={15} /> <span>{contact.email || "No email added"}</span></p>
-        <p><Phone size={15} /> <span>{contact.phone}</span></p>
+      <div className="contact-card-info">
+        <h3>{contact.name}</h3>
+
+        <span className="contact-category">
+          {contact.category || "Personal"}
+        </span>
+
+        <p>
+          <span className="contact-icon">✉</span>
+          {contact.email || "No email added"}
+        </p>
+
+        <p>
+          <span className="contact-icon">☎</span>
+          {contact.phone || "No phone number"}
+        </p>
       </div>
-      {contact.notes && <p className="contact-notes">{contact.notes}</p>}
-    </article>
+
+      <div className="contact-card-actions">
+        <Link
+          to={`/contacts/${contact._id}`}
+          className="details-button"
+        >
+          View Details
+        </Link>
+
+        <div className="small-action-buttons">
+          <button
+            className="edit-button"
+            onClick={() => onEdit(contact)}
+            type="button"
+          >
+            Edit
+          </button>
+
+          <button
+            className="delete-button"
+            onClick={() => onDelete(contact._id)}
+            type="button"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

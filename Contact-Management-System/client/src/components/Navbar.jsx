@@ -1,17 +1,23 @@
-import { ContactRound, LayoutDashboard } from "lucide-react";
+
+import { NavLink } from "react-router-dom";
 
 function Navbar() {
   return (
-    <header className="topbar">
-      <a className="brand" href="/">
-        <span className="brand-icon"><ContactRound size={22} /></span>
-        <span>contact<span className="brand-accent">ly</span></span>
-      </a>
-      <div className="topbar-right">
-        <span className="topbar-label"><LayoutDashboard size={16} /> Contact workspace</span>
-        <div className="profile-avatar">S</div>
+    <nav className="navbar">
+      <div className="navbar-brand">
+        <span className="brand-icon">📇</span>
+        <span>Contact Manager</span>
       </div>
-    </header>
+
+      <div className="navbar-links">
+        <NavLink to="/">Dashboard</NavLink>
+        <NavLink to="/contacts">Contacts</NavLink>
+        <NavLink to="/favourites">Favourites</NavLink>
+        <NavLink to="/birthdays">Birthdays</NavLink>
+        <NavLink to="/categories">Categories</NavLink>
+        <NavLink to="/settings">Settings</NavLink>
+      </div>
+    </nav>
   );
 }
 
