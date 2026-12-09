@@ -1,41 +1,61 @@
+
 import mongoose from "mongoose";
 
 const contactSchema = new mongoose.Schema(
   {
+    // Contact Name
     name: {
       type: String,
-      required: [true, "Name is required"],
+      required: true,
       trim: true
     },
+
+    // Contact Email
     email: {
       type: String,
       trim: true,
       lowercase: true,
       default: ""
     },
+
+    // Contact Phone
     phone: {
       type: String,
-      required: [true, "Phone number is required"],
+      required: true,
       trim: true
     },
+
+    // Contact Category
     category: {
       type: String,
       enum: ["Personal", "Work", "Family", "Other"],
       default: "Personal"
     },
-    notes: {
-      type: String,
-      trim: true,
-      default: ""
-    },
+
+    // Favourite Contact
     favourite: {
       type: Boolean,
       default: false
+    },
+
+    // Contact Birthday
+    birthday: {
+      type: Date,
+      default: null
+    },
+
+    // Additional Notes
+    notes: {
+      type: String,
+      default: ""
     }
   },
-  { timestamps: true }
+  {
+    timestamps: true
+  }
 );
 
+// Create Contact Model
 const Contact = mongoose.model("Contact", contactSchema);
 
 export default Contact;

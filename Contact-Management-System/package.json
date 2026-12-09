@@ -1,0 +1,16 @@
+
+
+{
+  "name": "contact-management-system",
+  "version": "1.0.0",
+  "scripts": {
+  "start": "concurrently \"npm start --prefix server\" \"npm run dev --prefix client\""
+},
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
+
+
+
+
